@@ -97,10 +97,41 @@ public class RoomService {
             return "{\"error\": \"No applications found for the given userId.\"}";
         }
 
-        // Return applications for the user
-        List<RoomApplication> userApplications = applications.stream()
+        // Fetch applications for the user
+        List<ApplicationWithRoomDetails> userApplicationsWithDetails = applications.stream()
             .filter(app -> app.getUserId().equalsIgnoreCase(userId))
+            .map(app -> {
+                Room room = RoomData.getRooms().stream()
+                    .filter(r -> r.getID() == app.getRoomId())
+                    .findFirst()
+                    .orElse(null);
+                return new ApplicationWithRoomDetails(app, room);
+            })
             .collect(Collectors.toList());
-        return gson.toJson(userApplications);
+
+        return gson.toJson(userApplicationsWithDetails);
+    }
+    
+    @PUT
+    @Path("/accept/{applicationId}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public String acceptApplication(@PathParam("applicationId") long applicationId) {
+        List<RoomApplication> applications = ApplicationData.getApplications();
+
+        // Find the application
+        RoomApplication application = applications.stream()
+            .filter(app -> app.getApplicationId() == applicationId)
+            .findFirst()
+            .orElse(null);
+
+        if (application == null) {
+            return "{\"error\": \"ApplicationId does not exist.\"}";
+        }
+
+        // Update the status to "Accepted"
+        application.setStatus("Accepted");
+        ApplicationData.saveApplications(applications);
+
+        return gson.toJson(application);
     }
 }

@@ -1,15 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package RoomService.Config;
 
 import java.util.Set;
 
-/**
- *
- * @author david
- */
 @javax.ws.rs.ApplicationPath("Dorm")
 public class ApplicationConfig extends javax.ws.rs.core.Application {
 

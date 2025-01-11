@@ -26,39 +26,62 @@ public class RoomService {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public String applyForRoom(String applicationJson) {
-        // Deserialize JSON into a RoomApplication object
         RoomApplication application = gson.fromJson(applicationJson, RoomApplication.class);
 
-        // Simulate saving the application
-        application.setStatus("Pending");
-        ApplicationData.saveApplication(application); // Save the application
+        // Validate roomId exists
+        boolean roomExists = RoomData.getRooms().stream()
+            .anyMatch(room -> room.getID() == application.getRoomId());
+        if (!roomExists) {
+            return "{\"error\": \"Invalid roomId. Room does not exist.\"}";
+        }
 
-        return gson.toJson(application); // Return the saved application
+        // Validate applicationId is unique
+        boolean applicationExists = ApplicationData.getApplications().stream()
+            .anyMatch(app -> app.getApplicationId() == application.getApplicationId());
+        if (applicationExists) {
+            return "{\"error\": \"ApplicationId already exists.\"}";
+        }
+
+        // Prevent duplicate applications for the same roomId and userId
+        boolean duplicateApplication = ApplicationData.getApplications().stream()
+            .anyMatch(app -> app.getRoomId() == application.getRoomId() &&
+                             app.getUserId().equalsIgnoreCase(application.getUserId()));
+        if (duplicateApplication) {
+            return "{\"error\": \"Duplicate application. User has already applied for this room.\"}";
+        }
+
+        // Validate userId is non-empty
+        if (application.getUserId() == null || application.getUserId().trim().isEmpty()) {
+            return "{\"error\": \"Invalid userId. Cannot be empty.\"}";
+        }
+
+        // Save the application
+        application.setStatus("Pending");
+        ApplicationData.saveApplication(application);
+        return gson.toJson(application);
     }
 
     @DELETE
     @Path("/cancel/{applicationId}")
     @Produces(MediaType.APPLICATION_JSON)
     public String cancelApplication(@PathParam("applicationId") long applicationId) {
-        // Fetch all applications
         List<RoomApplication> applications = ApplicationData.getApplications();
 
-        // Find the application to cancel
-        for (RoomApplication app : applications) {
-            if (app.getApplicationId() == applicationId) {
-                // Update the status to "Cancelled"
-                app.setStatus("Cancelled");
+        // Find application to cancel
+        RoomApplication application = applications.stream()
+            .filter(app -> app.getApplicationId() == applicationId)
+            .findFirst()
+            .orElse(null);
 
-                // Save the updated applications list
-                ApplicationData.saveApplications(applications);
-
-                // Return the updated application as JSON
-                return gson.toJson(app);
-            }
+        if (application == null) {
+            return "{\"error\": \"ApplicationId does not exist.\"}";
         }
 
-        // If not found, return an error response
-        return "{\"error\": \"Application not found\"}";
+        // Update status
+        application.setStatus("Cancelled");
+        ApplicationData.saveApplications(applications);
+
+        return gson.toJson(application);
     }
 
     @GET
@@ -67,10 +90,17 @@ public class RoomService {
     public String getApplicationHistory(@PathParam("userId") String userId) {
         List<RoomApplication> applications = ApplicationData.getApplications();
 
-        // Filter applications by userId
+        // Validate userId exists in the applications
+        boolean userExists = applications.stream()
+            .anyMatch(app -> app.getUserId().equalsIgnoreCase(userId));
+        if (!userExists) {
+            return "{\"error\": \"No applications found for the given userId.\"}";
+        }
+
+        // Return applications for the user
         List<RoomApplication> userApplications = applications.stream()
-                .filter(app -> app.getUserId().equalsIgnoreCase(userId))
-                .collect(Collectors.toList());
+            .filter(app -> app.getUserId().equalsIgnoreCase(userId))
+            .collect(Collectors.toList());
         return gson.toJson(userApplications);
     }
 }

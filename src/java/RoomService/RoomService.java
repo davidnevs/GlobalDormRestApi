@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 public class RoomService {
     private static final Gson gson = new GsonBuilder()
             .registerTypeAdapter(java.time.LocalDate.class, new LocalDateAdapter())
+            .setPrettyPrinting()
             .create();
 
     @GET
@@ -18,7 +19,7 @@ public class RoomService {
     public String getAllRooms() {
         List<Room> rooms = RoomData.getRooms();
         System.out.println("Returning rooms: " + rooms);
-        return gson.toJson(rooms);
+        return gson.toJson(rooms); // Serializes List<Room> into JSON
     }
 
     @POST
@@ -97,19 +98,18 @@ public class RoomService {
             return "{\"error\": \"No applications found for the given userId.\"}";
         }
 
-        // Fetch applications for the user
-        List<ApplicationWithRoomDetails> userApplicationsWithDetails = applications.stream()
+        // Fetch applications for the user with simplified details
+        List<ApplicationHistory> userApplications = applications.stream()
             .filter(app -> app.getUserId().equalsIgnoreCase(userId))
-            .map(app -> {
-                Room room = RoomData.getRooms().stream()
-                    .filter(r -> r.getID() == app.getRoomId())
-                    .findFirst()
-                    .orElse(null);
-                return new ApplicationWithRoomDetails(app, room);
-            })
+            .map(app -> new ApplicationHistory(
+                app.getApplicationId(),
+                app.getRoomId(),
+                app.getUserId(),
+                app.getStatus()
+            ))
             .collect(Collectors.toList());
 
-        return gson.toJson(userApplicationsWithDetails);
+        return gson.toJson(userApplications);
     }
     
     @PUT

@@ -23,11 +23,11 @@ public class RoomData {
                 // Register LocalDate adapter
                 Gson gson = new GsonBuilder()
                         .registerTypeAdapter(java.time.LocalDate.class, new LocalDateAdapter())
+                        .setPrettyPrinting()
                         .create();
 
-                // Deserialize using RoomWrapper
-                RoomWrapper roomWrapper = gson.fromJson(reader, RoomWrapper.class);
-                tempRooms = roomWrapper.getRooms();
+                RoomWrapper roomWrapper = gson.fromJson(reader, RoomWrapper.class); // Deserializes JSON into List<Room>
+                tempRooms = roomWrapper.getRooms(); // Deserializes JSON into List<Room>
                 System.out.println("Rooms loaded successfully: " + tempRooms);
             } else {
                 System.out.println("rooms.json file not found.");

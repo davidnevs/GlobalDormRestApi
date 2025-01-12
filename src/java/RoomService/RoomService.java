@@ -1,5 +1,6 @@
 package RoomService;
 
+import ProximityService.ProximityService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import javax.ws.rs.*;
@@ -151,5 +152,29 @@ public class RoomService {
         }
 
         return gson.toJson(pendingApplications);
+    }
+    
+    @GET
+    @Path("/proximity")
+    @Produces(MediaType.APPLICATION_JSON)
+    public String getProximity(
+        @QueryParam("userPostcode") String userPostcode,
+        @QueryParam("roomId") long roomId
+    ) {
+        // Fetch room details using roomId
+        Room room = RoomData.getRooms().stream()
+            .filter(r -> r.getID() == roomId)
+            .findFirst()
+            .orElse(null);
+
+        if (room == null) {
+            return "{\"error\": \"Room not found\"}";
+        }
+
+        // Get room's postcode
+        String roomPostcode = room.getLocation().getPostcode();
+
+        // Call ProximityService to get distance and duration
+        return ProximityService.getProximity(userPostcode, roomPostcode);
     }
 }

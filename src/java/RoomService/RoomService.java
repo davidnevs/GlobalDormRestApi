@@ -134,4 +134,22 @@ public class RoomService {
 
         return gson.toJson(application);
     }
+    
+    @GET
+    @Path("/applications/pending")
+    @Produces(MediaType.APPLICATION_JSON)
+    public String getPendingApplications() {
+        List<RoomApplication> applications = ApplicationData.getApplications();
+
+        // Filter applications with status "Pending"
+        List<RoomApplication> pendingApplications = applications.stream()
+            .filter(app -> "Pending".equalsIgnoreCase(app.getStatus()))
+            .collect(Collectors.toList());
+
+        if (pendingApplications.isEmpty()) {
+            return "{\"error\": \"No pending applications found.\"}";
+        }
+
+        return gson.toJson(pendingApplications);
+    }
 }

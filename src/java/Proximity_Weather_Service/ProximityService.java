@@ -1,4 +1,4 @@
-package ProximityService;
+package Proximity_Weather_Service;
 
 import java.io.BufferedReader;
 import java.io.IOException;

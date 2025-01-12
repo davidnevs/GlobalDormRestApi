@@ -1,14 +1,14 @@
 package RoomService;
 
-import ProximityService.GeocodingService;
-import ProximityService.ProximityService;
+import Proximity_Weather_Service.GeocodingService;
+import Proximity_Weather_Service.ProximityService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
 import java.util.List;
 import java.util.stream.Collectors;
-import orchestrator.weather.WeatherService;
+import Proximity_Weather_Service.WeatherService;
 
 @Path("rooms")
 public class RoomService {
@@ -179,11 +179,11 @@ public class RoomService {
         // Call ProximityService to get distance and duration
         return ProximityService.getProximity(userPostcode, roomPostcode);
     }
+    
     @GET
-    @Path("/weather")
+    @Path("/weather/room")
     @Produces(MediaType.APPLICATION_JSON)
     public String getRoomWeather(@QueryParam("roomId") long roomId) {
-        // Fetch room details using roomId
         Room room = RoomData.getRooms().stream()
             .filter(r -> r.getID() == roomId)
             .findFirst()
@@ -193,27 +193,31 @@ public class RoomService {
             return "{\"error\": \"Room not found\"}";
         }
 
-        // Get room's postcode
         String postcode = room.getLocation().getPostcode();
-
-        // Resolve postcode to latitude and longitude using GeocodingService
         double[] latLon = GeocodingService.getLatLongFromPostcode(postcode);
         if (latLon == null) {
             return "{\"error\": \"Unable to resolve postcode to lat/lon\"}";
         }
 
-        // Fetch weather data from WeatherService
-        try {
-            WeatherService weatherService = new WeatherService();
-            return weatherService.getJSON(
-                String.valueOf(latLon[1]), // Longitude
-                String.valueOf(latLon[0]), // Latitude
-                "en", // Language
-                "metric" // Unit
-            );
-        } catch (Exception e) {
-            e.printStackTrace();
-            return "{\"error\": \"An error occurred while fetching weather data\"}";
+        WeatherService weatherService = new WeatherService();
+        return weatherService.getSimplifiedWeather(
+            String.valueOf(latLon[1]),
+            String.valueOf(latLon[0])
+        );
+    }
+    
+    @GET
+    @Path("/weather/postcode")
+    @Produces(MediaType.APPLICATION_JSON)
+    public String getWeatherByPostcode(@QueryParam("postcode") String postcode) {
+        double[] latLon = GeocodingService.getLatLongFromPostcode(postcode);
+        if (latLon == null) {
+            return "{\"error\": \"Unable to resolve postcode to lat/lon\"}";
         }
+
+        WeatherService weatherService = new WeatherService();
+        return weatherService.getSimplifiedWeather(
+            String.valueOf(latLon[1]),
+            String.valueOf(latLon[0]));
     }
 }

@@ -1,4 +1,4 @@
-package ProximityService;
+package Proximity_Weather_Service;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
